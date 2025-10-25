@@ -4,3 +4,19 @@ import { twMerge } from "tailwind-merge"
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
+
+
+
+export const combinedSlug = (name : string , maxLen=80):string =>{
+  const base = name 
+  if (!base) return 'untitled'
+  let s = base  
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+  if (!s) return 'untitled'
+  if (s.length > maxLen) s = s.substring(0, maxLen)
+  return s
+}

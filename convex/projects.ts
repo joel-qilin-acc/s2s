@@ -1,0 +1,76 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { mutation, query } from "./_generated/server";
+import { v } from "convex/values";
+
+export const getProject = query({
+    args : {projectId : v.id("projects")},
+    handler : async(ctx, args) => {
+        const userId = await getAuthUserId(ctx)
+        if (!userId)  throw new Error("Unauthorized")
+        
+        const project = await ctx.db.get(args.projectId)
+        if (!project) throw new Error("Project not found")
+
+        
+        if (project.userId !== userId && !project.isPublic) throw new Error("Unauthorized")
+        
+        return project
+        
+    }
+
+})
+
+
+
+export const createProject = mutation({
+    args : {
+        userId : v.id("users"),
+        name : v.optional(v.string()),
+        sketchesData : v.any(),
+        thumbnail : v.string(),
+    },
+    handler : async(ctx, args) => {
+        console.log("createProject", args)
+        // const userId = await getAuthUserId(ctx)
+        // if (!userId) throw new Error("Unauthorized")
+
+        const projectNumber = await getNextProjectNumber(ctx , args.userId)
+        const projectName = args.name || `Project ${projectNumber}`
+        const projectId = await ctx.db.insert('projects', {
+            userId : args.userId,
+            name : projectName,
+            sketchesData : args.sketchesData,
+            thumbnail : args.thumbnail,
+            projectNumber : projectNumber,
+            lastModified : Date.now(),
+            createdAt : Date.now(),
+            isPublic : false,
+        })
+        return {
+            projectId,
+            projectNumber,
+            projectName,
+        }
+    }
+   
+})
+
+
+async function getNextProjectNumber(ctx : any, userId :string) : Promise<number> {
+    const counter = await ctx.db
+        .query("project_counters")
+        .withIndex("by_user_id", (q:any) => q.eq("userId", userId))
+        .first()
+    if (!counter) {
+        await ctx.db.insert("project_counters", {
+            userId,
+            nextProjectNumber : 2,
+        })
+        return 1
+    }
+   const projectNumber = counter.nextProjectNumber
+   await ctx.db.patch(counter._id , {
+    nextProjectNumber : projectNumber + 1,
+   })
+   return projectNumber
+}
