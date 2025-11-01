@@ -81,7 +81,7 @@ export const useProjectCreation = () => {
                 isPublic : false,
             }))
             dispatch(createProjectSuccess())
-            toast.success("Project created successfully")
+            // toast.success("Project created successfully")
         }catch(error){
             toast.error("Failed to create project")
             dispatch(createProjectFailure(error as string))
@@ -89,9 +89,9 @@ export const useProjectCreation = () => {
     }
 
     return {
-        isCreating : projectStore?.isCreating || false,
-        projects : projectStore?.projects || [],
-        projectsTotal : projectStore?.total || 0,
+        isCreating : projectStore.isCreating,
+        projects : projectStore.projects,
+        projectsTotal : projectStore.total,
         canCreate : !!user?.id,
         createProject,
 
